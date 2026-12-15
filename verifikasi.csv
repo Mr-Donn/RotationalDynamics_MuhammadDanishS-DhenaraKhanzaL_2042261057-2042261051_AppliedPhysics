@@ -1,0 +1,10 @@
+uji,nilai_numerik,pembanding,selisih_persen,lulus
+"V1a Waktu berhenti, hitungan manual (s)",31.12500000000336,31.125000000000004,1.0786552374189471e-11,ya
+"V1b Jumlah putaran, hitungan manual (putaran)",74.32933537996712,74.30546405602864,0.03212593345824424,ya
+"V2 Rasio t_s(4,0)/t_s(1,5) terhadap rasio I",5.714285714285139,5.714285714285715,1.008748640174417e-11,ya
+V3 Usaha torsi hambat = energi kinetik awal (selisih maks.),0.08762945575500516,0.0,0.08762945575500516,ya
+"V4 Simulasi terhadap solusi analitik, semua r dan c (selisih maks.)",0.07617596372324632,0.0,0.07617596372324632,ya
+"V5 Energi sama: t_s(4,0)/t_s(1,5) terhadap akar rasio I",2.390457218669106,2.3904572186687876,1.33201280899649e-11,ya
+V6 Batas c menuju 0 (c = 1e-18) menyamai torsi konstan,31.124999999066254,31.125000000000004,2.9999970379376675e-09,ya
+V7a Orde konvergensi jumlah putaran (c = 0),0.9999478505031313,1.0,0.005214949686871417,ya
+V7b Orde konvergensi waktu berhenti (c > 0),1.000416682889022,1.0,0.04166828890219687,ya
