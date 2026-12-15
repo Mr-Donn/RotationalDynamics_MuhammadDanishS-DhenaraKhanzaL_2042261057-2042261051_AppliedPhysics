@@ -37,5 +37,5 @@ Ubah hanya blok `PARAM` di bagian atas `simulasi_spinner.py`:
 ## Kontribusi anggota (isi sebelum dikumpulkan)
 | Anggota | Bagian yang dikerjakan |
 |---|---|
-| Muhammad Danish Safaraz | (isi) |
-| Dhenara Khanza Laudya | (isi) |
+| Muhammad Danish Safaraz | (Analisis Konsep Fisika & Python) |
+| Dhenara Khanza Laudya | (Menyusun Laporan LaTex, Memahami Konsep Fisika)
