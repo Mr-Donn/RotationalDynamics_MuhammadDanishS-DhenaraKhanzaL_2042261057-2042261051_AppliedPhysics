@@ -1,0 +1,316 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\IfFileExists{indonesian.ldf}{\usepackage[indonesian]{babel}}{}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{cite}
+% Nama bahasa Indonesia (dipakai juga bila paket babel-indonesian tidak ada)
+\def\figurename{Gambar}
+\def\tablename{Tabel}
+\def\abstractname{Abstrak}
+\def\IEEEkeywordsname{Kata Kunci}
+\def\refname{Daftar Pustaka}
+\def\appendixname{Lampiran}
+
+\begin{document}
+
+\title{Dinamika Rotasi Fidget Spinner: Pengaruh Panjang Lengan terhadap Waktu Putar}
+
+\author{\IEEEauthorblockN{Muhammad Danish Safaraz (2042261057) dan Dhenara Khanza Laudya (2042261051)}
+\IEEEauthorblockA{Departemen Teknik Instrumentasi, Fakultas Vokasi\\
+Institut Teknologi Sepuluh Nopember\\
+Surabaya, Indonesia}}
+
+\maketitle
+
+\begin{abstract}
+Makalah ini menganalisis pengaruh panjang lengan $r$ pada rotasi fidget spinner tiga lengan yang dimodelkan sebagai benda tegar dengan torsi gesek bantalan konstan dan hambatan udara kuadratik opsional. Model diturunkan secara analitik, disimulasikan dengan integrasi Euler di Python, dan diverifikasi dengan hitungan manual, solusi analitik, uji energi, dan uji konvergensi. Tiga parameter divariasikan: $r$ (1,5--4,0 cm, enam nilai), torsi gesek $\tau$ (tiga nilai), dan koefisien hambatan udara $c$ (tiga nilai). Pada kecepatan sudut awal 30 rad/s, momen inersia naik dari 4,38 menjadi 25,0 $\times10^{-6}$ kg\,m$^2$ ($5{,}71$ kali) dan waktu putar naik dari 13,1 s menjadi 75,0 s. Bila energi kinetik awal disamakan, waktu putar hanya naik menjadi 31,4 s. Hambatan udara mengurangi waktu putar 11,9\% untuk $c=5\times10^{-9}$, sama untuk semua $r$. Simulasi menyimpang di bawah 0,09\% dari solusi analitik dan konvergen dengan orde 1. Kajian ini murni numerik: tidak ada pengukuran fisik, dan semua parameter adalah asumsi.
+\end{abstract}
+
+\begin{IEEEkeywords}
+dinamika rotasi, momen inersia, torsi, momentum sudut, fidget spinner, simulasi Python
+\end{IEEEkeywords}
+
+\section{Pendahuluan}
+Fidget spinner adalah contoh sederhana benda tegar yang berputar pada sumbu tetap. Perangkat ini terdiri dari bantalan bola di pusat dan struktur bercuping tiga atau lebih dengan beban pada cupingnya \cite{gallitto}. Lama putarnya bergantung pada sebaran massa, yang dinyatakan oleh momen inersia, dan pada torsi hambat di bantalan. Prinsip yang sama berlaku pada komponen berputar dalam instrumentasi seperti roda gila, rotor, dan sensor kecepatan sudut.
+
+Fidget spinner telah dipakai untuk mengajarkan fisika rotasi \cite{mesquita}. Momen inersianya dapat ditentukan dengan analisis video menggunakan perangkat lunak Tracker \cite{jesus}, dan gerak rotasinya dapat dieksplorasi dengan spinner termodifikasi dan sensor ponsel \cite{gallitto}. Makalah ini tidak mengklaim fisika baru. Kontribusinya adalah paket simulasi terstruktur yang (i) memisahkan pengaruh panjang lengan, torsi gesek, dan hambatan udara pada waktu putar, (ii) diverifikasi terhadap solusi analitik dan uji konvergensi, dan (iii) dilengkapi analisis rantai ukur untuk merancang eksperimen lanjutan.
+
+Pertanyaan penelitian yang dijawab secara terukur:
+\begin{enumerate}
+\item[PP1.] Berapa $I$ dan $\alpha$ untuk $r=1{,}5$--$4{,}0$ cm, dan berapa kali nilainya berubah?
+\item[PP2.] Berapa waktu berhenti $t_s$ dan jumlah putaran $N$ pada $\omega_0=30$ rad/s, dan apakah simulasi sesuai solusi analitik dengan selisih di bawah 1\%?
+\item[PP3.] Bagaimana $t_s$ berubah terhadap torsi gesek $\tau$ dan koefisien hambatan udara $c$?
+\item[PP4.] Berapa kali $t_s$ naik bila energi kinetik awal, bukan $\omega_0$, yang disamakan?
+\item[PP5.] Resolusi ukur apa yang diperlukan untuk eksperimen lanjutan?
+\end{enumerate}
+
+\section{Model Fisika dan Penurunan}
+\subsection{Sistem, asumsi, dan sumbu}
+Gambar~\ref{fig:skema} menunjukkan sistem. Spinner berputar pada sumbu tetap melalui pusat. Arah putar dipilih positif, torsi gesek melawan putaran, dan sumbu rotasi tegak lurus bidang gambar. Asumsi model:
+\begin{enumerate}
+\item sumbu rotasi tetap;
+\item tiga beban titik bermassa $m$ pada jarak $r$ dari sumbu, dengan lengan tak bermassa;
+\item badan pusat berinersia konstan $I_0$;
+\item torsi gesek bantalan $\tau$ konstan terhadap kecepatan;
+\item hambatan udara berupa torsi $c\,\omega^{2}$, dengan $c=0$ sebagai kasus dasar.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{gambar/gambar1_skema.png}
+\caption{Skema spinner tiga lengan. $r$: panjang lengan; $m$: massa beban per lengan; $I_0$: inersia badan pusat; $\omega$: kecepatan sudut; $\tau$: torsi gesek yang melawan putaran.}
+\label{fig:skema}
+\end{figure}
+
+\subsection{Momen inersia dan percepatan sudut}
+Untuk badan pusat berinersia $I_0$ dan $n$ beban titik bermassa $m$ pada jarak $r$ \cite{halliday,modul},
+\begin{equation}
+I=I_0+n\,m\,r^{2}\quad[\mathrm{kg\,m^{2}}].
+\label{eq:inersia}
+\end{equation}
+Hukum kedua Newton untuk rotasi, dengan torsi hambat $\tau_h=\tau+c\omega^{2}$, memberikan
+\begin{equation}
+I\frac{\mathrm{d}\omega}{\mathrm{d}t}=-(\tau+c\,\omega^{2}).
+\label{eq:gerak}
+\end{equation}
+Satuan: $\tau$ dalam N\,m, $I\,\mathrm{d}\omega/\mathrm{d}t$ dalam $\mathrm{kg\,m^2\,s^{-2}}=\mathrm{N\,m}$, dan $c$ dalam $\mathrm{N\,m\,s^2}$.
+
+\subsection{Kasus torsi konstan ($c=0$)}
+Besar percepatan sudut $\alpha=\tau/I$ konstan, sehingga
+\begin{equation}
+\omega(t)=\omega_0-\alpha t,\qquad t_s=\frac{I\omega_0}{\tau}.
+\label{eq:ts}
+\end{equation}
+Sudut tempuh $\theta=\omega_0 t-\tfrac12\alpha t^{2}$ pada $t=t_s$ bernilai $\omega_0^{2}/(2\alpha)$, sehingga jumlah putaran
+\begin{equation}
+N=\frac{\theta_s}{2\pi}=\frac{\omega_0^{2}}{4\pi\alpha}=\frac{I\omega_0^{2}}{4\pi\tau}.
+\label{eq:N}
+\end{equation}
+Energi kinetik, momentum sudut, dan lajunya adalah
+\begin{equation}
+E_k=\tfrac12 I\omega^{2},\qquad L=I\omega,\qquad \frac{\mathrm{d}L}{\mathrm{d}t}=-\tau.
+\label{eq:EL}
+\end{equation}
+Kekekalan energi memberi uji konsistensi: usaha torsi gesek sepanjang $\theta_s$ sama dengan energi awal, $\tau\theta_s=\tfrac12 I\omega_0^{2}$.
+
+\subsection{Kasus dengan hambatan udara ($c>0$)}
+Dengan pemisahan variabel pada persamaan (\ref{eq:gerak}), $\mathrm{d}t=-I\,\mathrm{d}\omega/(\tau+c\omega^{2})$ dan $\mathrm{d}\theta=-I\omega\,\mathrm{d}\omega/(\tau+c\omega^{2})$, diperoleh
+\begin{equation}
+t_s=\frac{I}{\sqrt{c\tau}}\arctan\!\Big(\omega_0\sqrt{\tfrac{c}{\tau}}\Big),\quad
+\theta_s=\frac{I}{2c}\ln\!\Big(1+\frac{c\omega_0^{2}}{\tau}\Big).
+\label{eq:drag}
+\end{equation}
+Untuk $c\to0$, $\arctan x\approx x$ sehingga persamaan (\ref{eq:ts}) kembali. Karena $t_s\propto I$ pada persamaan (\ref{eq:drag}) untuk $c$ tetap, pengurangan relatif waktu putar oleh hambatan udara sama untuk semua $r$.
+
+\subsection{Skenario energi awal sama}
+Bila energi awal $E$ yang sama diberikan, $\omega_0=\sqrt{2E/I}$ dan dari persamaan (\ref{eq:ts})
+\begin{equation}
+t_s=\frac{\sqrt{2EI}}{\tau}\;\propto\;\sqrt{I}.
+\label{eq:Esama}
+\end{equation}
+
+\subsection{Domain keberlakuan}
+Model berlaku bila beban dapat dianggap titik dan lengan tak bermassa, torsi bantalan tidak banyak bergantung pada kecepatan, dan sumbu tetap. Pada kecepatan mendekati nol, gesek statis menghentikan putaran lebih awal daripada prediksi. Spinner nyata memiliki massa lengan dan sebaran massa lain, sehingga $I$ nyata dapat menyimpang dari persamaan (\ref{eq:inersia}).
+
+\section{Metodologi Simulasi}
+\subsection{Parameter dan asalnya}
+Tabel~\ref{tab:param} merangkum parameter dan asalnya. Tidak ada parameter yang berasal dari pengukuran.
+
+\begin{table*}[t]
+\caption{Parameter simulasi dan asalnya}
+\label{tab:param}
+\centering
+\footnotesize
+\begin{tabular}{p{3.4cm}p{1.1cm}p{3.7cm}p{7.5cm}}
+\hline
+Parameter & Simbol & Nilai & Asal \\
+\hline
+Jumlah lengan & $n$ & 3 & Rancangan spinner tiga lengan dengan beban pada cuping \cite{gallitto} \\
+Massa beban per lengan & $m$ & 0,005 kg & Asumsi \\
+Inersia badan pusat & $I_0$ & $1{,}0\times10^{-6}$ kg\,m$^2$ & Asumsi \\
+Torsi gesek bantalan & $\tau$ & $0{,}5$; $1{,}0$; $2{,}0\times10^{-5}$ N\,m & Asumsi; $1{,}0\times10^{-5}$ sebagai kasus utama; variasi parameter 2 \\
+Kecepatan sudut awal & $\omega_0$ & 30 rad/s (4,8 putaran/s) & Asumsi \\
+Panjang lengan & $r$ & 1,5; 2,0; 2,5; 3,0; 3,5; 4,0 cm & Rancangan; variasi parameter 1 \\
+Koefisien hambatan udara & $c$ & 0; $2\times10^{-9}$; $5\times10^{-9}$ N\,m\,s$^2$ & Asumsi rentang sensitivitas; variasi parameter 3 \\
+Resolusi penggaris & --- & 1 mm & Asumsi alat; ketidakpastian baku tipe B $=1\,\mathrm{mm}/(2\sqrt3)=0{,}289$ mm \\
+Resolusi pewaktu pencacah & --- & 1 ms & Asumsi alat \\
+Langkah waktu & $\Delta t$ & 0,01 s & Pilihan penulis; diuji pada bagian IV \\
+\hline
+\end{tabular}
+\end{table*}
+
+Nilai nyata $I$ dapat diukur dengan analisis video Tracker \cite{jesus} dan $\omega$ dengan sensor ponsel \cite{gallitto}.
+
+\subsection{Metode numerik}
+Persamaan (\ref{eq:gerak}) diintegrasikan dengan Euler eksplisit:
+\begin{equation}
+\omega_{n+1}=\omega_n-\frac{\tau+c\,\omega_n^{2}}{I}\Delta t,\qquad \theta_{n+1}=\theta_n+\omega_n\Delta t .
+\end{equation}
+Iterasi berhenti saat $\omega\le0$, dan waktu serta sudut berhenti diperoleh dengan interpolasi linear pada langkah terakhir. Metode ini berorde pertama.
+
+\subsection{Rancangan variasi dan program}
+Parameter 1 adalah $r$ (enam nilai) dengan $\tau=1{,}0\times10^{-5}$ N\,m dan $c=0$. Parameter 2 adalah $\tau$ (tiga nilai) dengan $c=0$. Parameter 3 adalah $c$ (tiga nilai) dengan $\tau=1{,}0\times10^{-5}$ N\,m. Pada setiap perbandingan, parameter lain dijaga tetap. Skenario energi sama membandingkan $\omega_0$ tetap dengan $E$ tetap. Program \texttt{simulasi\_spinner.py} tersusun atas blok parameter (\texttt{PARAM}), fungsi model (\texttt{inersia}, \texttt{analitik}, \texttt{simulasi}), fungsi verifikasi dan penyimpanan hasil, serta fungsi grafik. Seluruh parameter diubah hanya pada \texttt{PARAM}, dan satu perintah \texttt{python simulasi\_spinner.py} menghasilkan ulang semua tabel (CSV) dan gambar. Cara pemakaian ada di \texttt{README.md}.
+
+\section{Verifikasi dan Batas Validasi}
+Tabel~\ref{tab:verif} memuat sembilan pemeriksaan dengan batas lulus 1\% yang ditetapkan sebelum program dijalankan. Semuanya lulus. Pembanding independen berupa hitungan manual untuk $r=2{,}5$ cm (V1: $I=1{,}0\times10^{-6}+3\times0{,}005\times0{,}025^{2}=10{,}375\times10^{-6}$ kg\,m$^2$), solusi analitik persamaan (\ref{eq:drag}) (V4), dan kekekalan energi (V3).
+
+\begin{table}[t]
+\caption{Hasil uji verifikasi ($\Delta t=0{,}01$ s)}
+\label{tab:verif}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{3.8cm}rrrc}
+\hline
+Uji & Numerik & Pemb. & Selisih (\%) & Hasil \\
+\hline
+V1a Waktu berhenti, hitungan manual (s) & 31,125 & 31,125 & $<10^{-8}$ & Lulus \\
+V1b Jumlah putaran, hitungan manual & 74,329 & 74,305 & 0,032 & Lulus \\
+V2 Rasio $t_s(4{,}0)/t_s(1{,}5)$ terhadap rasio $I$ & 5,714 & 5,714 & $<10^{-8}$ & Lulus \\
+V3 Usaha torsi hambat $=E_k$ awal (selisih maks.) & 0,088\% & 0 & 0,088 & Lulus \\
+V4 Simulasi terhadap solusi analitik, semua $r$ dan $c$ (selisih maks.) & 0,076\% & 0 & 0,076 & Lulus \\
+V5 Energi sama: rasio $t_s$ terhadap $\sqrt{I_6/I_1}$ & 2,390 & 2,390 & $<10^{-8}$ & Lulus \\
+V6 Batas $c\to0$ ($c=10^{-18}$) menyamai torsi konstan & 31,125 & 31,125 & $<10^{-8}$ & Lulus \\
+V7a Orde konvergensi $N$ ($c=0$) & 1,000 & 1 & 0,01 & Lulus \\
+V7b Orde konvergensi $t_s$ ($c>0$) & 1,000 & 1 & 0,04 & Lulus \\
+\hline
+\end{tabular}
+\end{table}
+
+Galat jumlah putaran selalu positif karena penjumlahan Euler memakai kecepatan awal tiap langkah dan melebihkan sudut tempuh, kira-kira $\Delta t/t_s$. Gambar~\ref{fig:konv} menunjukkan galat $N$ turun dari 0,26\% ($\Delta t=0{,}08$ s) menjadi 0,016\% ($\Delta t=0{,}005$ s) dengan orde 1,00, dan galat $t_s$ dengan hambatan udara dari 0,054\% menjadi 0,0034\% dengan orde 1,00. Keduanya sesuai metode orde pertama.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{gambar/gambar6_konvergensi.png}
+\caption{Konvergensi galat relatif simulasi Euler terhadap solusi analitik ($r=2{,}5$ cm; $c=5\times10^{-9}$ untuk $t_s$).}
+\label{fig:konv}
+\end{figure}
+
+\textbf{Batas klaim.} Verifikasi ini menunjukkan program mengimplementasikan model dengan benar dan galat numeriknya terkendali. Ini bukan validasi terhadap spinner nyata. Validasi memerlukan pengukuran $I$, $\tau$, dan $t_s$, yang belum ada.
+
+\section{Hasil dan Pembahasan}
+\subsection{Momen inersia, percepatan sudut, putaran (PP1, PP2)}
+Tabel~\ref{tab:utama} merangkum hasil pada $\omega_0=30$ rad/s, $\tau=1{,}0\times10^{-5}$ N\,m, $c=0$. Momen inersia tumbuh kuadratik terhadap $r$ dan bergeser oleh $I_0$ (persamaan \ref{eq:inersia}): dari 4,38 menjadi 25,0 $\times10^{-6}$ kg\,m$^2$, naik 5,71 kali. Karena $\tau$ konstan, $\alpha$ turun dengan faktor yang sama, dari 2,29 menjadi 0,40 rad/s$^2$. Setiap kurva $\omega(t)$ pada Gambar~\ref{fig:omega} berupa garis lurus berkemiringan $-\alpha$, sehingga $t_s$ dan $N$ sebanding dengan $I$: $t_s$ naik dari 13,1 ke 75,0 s dan $N$ dari 31 ke 179 putaran. Simulasi menyimpang 0,01--0,08\% pada $N$ dan praktis tepat pada $t_s$.
+
+\begin{table*}[t]
+\caption{Hasil analitik untuk $\omega_0=30$ rad/s, $\tau=1{,}0\times10^{-5}$ N\,m, $c=0$ ($L_0$ dalam $10^{-6}$ kg\,m$^2$/s; $I$ dalam $10^{-6}$ kg\,m$^2$)}
+\label{tab:utama}
+\centering
+\footnotesize
+\begin{tabular}{rrrrrrrr}
+\hline
+$r$ (cm) & $I$ & $\alpha$ (rad/s$^2$) & $t_s$ (s) & $N$ (putaran) & $E_k$ (mJ) & $L_0$ & Selisih $N$ simulasi (\%) \\
+\hline
+1,5 & 4,38 & 2,29 & 13,1 & 31,3 & 1,97 & 131 & 0,076 \\
+2,0 & 7,00 & 1,43 & 21,0 & 50,1 & 3,15 & 210 & 0,048 \\
+2,5 & 10,38 & 0,96 & 31,1 & 74,3 & 4,67 & 311 & 0,032 \\
+3,0 & 14,50 & 0,69 & 43,5 & 103,8 & 6,53 & 435 & 0,023 \\
+3,5 & 19,38 & 0,52 & 58,1 & 138,8 & 8,72 & 581 & 0,017 \\
+4,0 & 25,00 & 0,40 & 75,0 & 179,0 & 11,25 & 750 & 0,013 \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{gambar/gambar2_omega.png}
+\caption{Kecepatan sudut terhadap waktu untuk enam panjang lengan ($\tau=1{,}0\times10^{-5}$ N\,m, $c=0$).}
+\label{fig:omega}
+\end{figure}
+
+Pada $\omega_0$ sama, $E_k$ dan $L_0$ juga sebanding dengan $I$ (Tabel~\ref{tab:utama}), sehingga spinner berlengan panjang menyimpan energi awal 5,71 kali lebih besar. Garis $L(t)$ semuanya berkemiringan $-\tau$ (persamaan \ref{eq:EL}).
+
+\subsection{Pengaruh torsi gesek (parameter 2; PP3)}
+Gambar~\ref{fig:tau} dan Tabel~\ref{tab:tau} menunjukkan $t_s\propto1/\tau$: untuk $r=4{,}0$ cm, $t_s$ adalah 150,0 s, 75,0 s, dan 37,5 s untuk $\tau=0{,}5$; $1{,}0$; dan $2{,}0\times10^{-5}$ N\,m. Menggandakan $\tau$ membelah dua waktu putar, dan perbandingan antar-$r$ tidak berubah.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{gambar/gambar3_tau.png}
+\caption{Waktu berhenti terhadap panjang lengan untuk tiga torsi gesek ($c=0$). Garis: analitik; penanda: simulasi.}
+\label{fig:tau}
+\end{figure}
+
+\subsection{Pengaruh hambatan udara (parameter 3; PP3)}
+Pada Gambar~\ref{fig:drag}, hambatan udara memperpendek waktu putar. Untuk $r=4{,}0$ cm, $t_s$ turun 5,4\% untuk $c=2\times10^{-9}$ dan 11,9\% untuk $c=5\times10^{-9}$, menjadi 66,1 s. Pengurangannya sama (11,9\% pada $r=1{,}5$ cm), sesuai analisis bahwa $t_s\propto I$ untuk $c$ tetap. Jika spinner berlengan panjang memiliki $c$ lebih besar, seperti yang dapat terjadi pada alat nyata, penurunan di sana akan lebih besar. Model ini belum menguji hal itu karena $c$ diasumsikan sama untuk semua $r$.
+
+\begin{table}[t]
+\caption{Waktu berhenti $t_s$ (s). Kolom 2--4: variasi $\tau$ ($10^{-5}$ N\,m, $c=0$). Kolom 5--6: variasi $c$ ($10^{-9}$, $\tau=1{,}0\times10^{-5}$ N\,m)}
+\label{tab:tau}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{rrrrrr}
+\hline
+$r$ (cm) & $\tau$=0,5 & $\tau$=1,0 & $\tau$=2,0 & $c$=2 & $c$=5 \\
+\hline
+1,5 & 26,2 & 13,1 & 6,6 & 12,4 & 11,6 \\
+2,0 & 42,0 & 21,0 & 10,5 & 19,9 & 18,5 \\
+2,5 & 62,3 & 31,1 & 15,6 & 29,4 & 27,4 \\
+3,0 & 87,0 & 43,5 & 21,8 & 41,1 & 38,3 \\
+3,5 & 116,2 & 58,1 & 29,1 & 55,0 & 51,2 \\
+4,0 & 150,0 & 75,0 & 37,5 & 70,9 & 66,1 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{gambar/gambar5_hambatan.png}
+\caption{Waktu berhenti terhadap panjang lengan untuk tiga koefisien hambatan udara $c$ (N\,m\,s$^2$; $\tau=1{,}0\times10^{-5}$ N\,m). Garis: analitik; penanda: simulasi.}
+\label{fig:drag}
+\end{figure}
+
+\subsection{Pengaruh kondisi awal (PP4)}
+Hasil kuantitatif bergantung pada anggapan $\omega_0$ sama. Bila energi awal yang sama diberikan ($E=1{,}97$ mJ, nilai untuk $r=1{,}5$ cm), $\omega_0=\sqrt{2E/I}$ turun dari 30 menjadi 12,5 rad/s untuk $r=4{,}0$ cm dan $t_s\propto\sqrt{I}$ (persamaan \ref{eq:Esama}). Pada Gambar~\ref{fig:energi}, $t_s$ hanya naik dari 13,1 menjadi 31,4 s, yaitu 2,39 kali, dibanding 5,71 kali pada $\omega_0$ sama.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{gambar/gambar4_energi.png}
+\caption{Waktu berhenti untuk $\omega_0$ sama dan untuk energi awal sama ($\tau=1{,}0\times10^{-5}$ N\,m, $c=0$). Garis: analitik; penanda: simulasi.}
+\label{fig:energi}
+\end{figure}
+
+\section{Kaitan Instrumentasi}
+Besaran yang diukur pada eksperimen lanjutan: $r$ dengan penggaris atau jangka sorong, $m$ dengan neraca, $\omega(t)$ dengan sensor optik inframerah yang tersinari terputus oleh lengan (tiga pulsa per putaran), dan $t_s$ dari pewaktu. Analisis video Tracker \cite{jesus} dan sensor giroskop ponsel \cite{gallitto} adalah alternatif untuk $I$ dan $\omega$. Rantai ukurnya: lengan memutus berkas, fotodioda menghasilkan pulsa tegangan, pencacah mengukur selang antarpulsa $T_p$ dalam detik, lalu $\omega=2\pi/(n_p T_p)$ dalam rad/s dengan $n_p=3$.
+
+Resolusi pewaktu $\delta$ menimbulkan galat relatif $\delta/T_p$ pada $\omega$. Dengan $\delta=1$ ms (Tabel~\ref{tab:sensor}), galat terbesar terjadi pada kecepatan tertinggi, 1,43\% pada 30 rad/s, dan terkecil pada kecepatan rendah, 0,14\% pada 3 rad/s. Pewaktu beresolusi mikrodetik dapat menekannya jauh. Ketidakpastian baku $r$ sebesar 0,289 mm (resolusi penggaris 1 mm) menghasilkan $u(I)/I=2nmr\,u/I$ sebesar 2,97\% pada $r=1{,}5$ cm dan 1,39\% pada $r=4{,}0$ cm. Nilai ini hanya memperhitungkan galat $r$, bukan ketidakpastian $m$, $I_0$, dan bentuk beban yang sebenarnya. Setelah $I$ dan $t_s$ terukur, $\tau$ ditaksir dari $\tau=I\omega_0/t_s$ (persamaan \ref{eq:ts}), asalkan hambatan udara dapat diabaikan.
+
+\begin{table}[t]
+\caption{Sensor optik tiga pulsa per putaran, resolusi pewaktu 1 ms}
+\label{tab:sensor}
+\centering
+\footnotesize
+\begin{tabular}{rrrr}
+\hline
+$\omega$ (rad/s) & $f$ (Hz) & $T_p$ (ms) & $\delta/T_p$ (\%) \\
+\hline
+30 & 4,77 & 70 & 1,43 \\
+10 & 1,59 & 209 & 0,48 \\
+3 & 0,48 & 698 & 0,14 \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Kesimpulan dan Rekomendasi}
+Berdasarkan simulasi: (PP1) kenaikan $r$ dari 1,5 ke 4,0 cm menaikkan $I$ dari 4,38 ke 25,0 $\times10^{-6}$ kg\,m$^2$ ($5{,}71$ kali) dan menurunkan $\alpha$ dari 2,29 ke 0,40 rad/s$^2$; (PP2) pada $\omega_0=30$ rad/s, $t_s$ naik dari 13,1 ke 75,0 s dan $N$ dari 31 ke 179 putaran, dengan selisih simulasi di bawah 1\%; (PP3) $t_s\propto1/\tau$, dan hambatan udara $c=5\times10^{-9}$ mengurangi $t_s$ sebesar 11,9\% untuk semua $r$; (PP4) pada energi awal sama, $t_s$ hanya naik 2,39 kali; (PP5) pencacah beresolusi 1 ms memberi galat $\omega$ hingga 1,43\% pada 30 rad/s.
+
+Rekomendasi terukur untuk eksperimen: gunakan sensor optik tiga pulsa per putaran dan pewaktu $\le1$ ms, ukur $r$ dengan resolusi $\le1$ mm, ukur $I$ lewat video atau sensor ponsel, dan ulangi minimal lima kali untuk tiap $r$. Keterbatasan: tidak ada data eksperimen, semua parameter adalah asumsi, $c$ dianggap sama untuk semua $r$, dan lengan dianggap tak bermassa. Langkah berikutnya adalah mengukur $I_0$, $\tau$, dan $t_s$ pada spinner nyata, lalu membandingkannya dengan model ini.
+
+\appendices
+\section{Berkas dan cara menjalankan}
+Berkas: \texttt{simulasi\_spinner.py} (program), \texttt{README.md}, \texttt{hasil/} (tabel CSV dan \texttt{ringkasan.json}), \texttt{gambar/} (enam gambar), dan \texttt{laporan.tex}. Kebutuhan: Python 3 dengan NumPy dan Matplotlib. Perintah: \texttt{python simulasi\_spinner.py}.
+
+\begin{thebibliography}{9}
+\bibitem{gallitto} A. Agliolo Gallitto \emph{et al.}, ``Exploring rotations by a modified fidget spinner and a smartphone,'' \emph{Phys. Educ.}, vol. 60, p. 035004, 2025.
+\bibitem{jesus} V. L. B. de Jesus and D. G. G. Sasaki, ``A simple experiment to determine the moments of inertia of the fidget spinner by video analysis,'' \emph{Phys. Teach.}, vol. 56, no. 9, pp. 639--642, 2018.
+\bibitem{mesquita} L. Mesquita \emph{et al.}, ``Using a fidget spinner to teach physics,'' \emph{Phys. Educ.}, 2018.
+\bibitem{modul} A. Radhy, \emph{Modul Fisika Terapan -- Part 1: Dinamika Rotasi}, Edisi 1.0. Departemen Teknik Instrumentasi, Fakultas Vokasi ITS, 2026.
+\bibitem{halliday} D. Halliday, R. Resnick, and J. Walker, \emph{Fundamentals of Physics}. Wiley.
+\bibitem{serway} R. A. Serway and J. W. Jewett, \emph{Physics for Scientists and Engineers}. Cengage Learning.
+\bibitem{tipler} P. A. Tipler and G. Mosca, \emph{Physics for Scientists and Engineers}. W. H. Freeman.
+\end{thebibliography}
+
+\end{document}
